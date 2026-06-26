@@ -1,0 +1,1927 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0d10">
+<script>
+  try {
+    var t = localStorage.getItem("qs-theme");
+    if (t === "light") document.documentElement.setAttribute("data-theme", "light");
+  } catch (e) {}
+</script>
+<meta name="description" content="Quickshoot — direct, encrypted, no-login peer-to-peer chat and file transfer.">
+<title>Quickshoot — Direct, encrypted, no login</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="css/style.css">
+<style>
+/* ================================================================
+   TOOLS PANEL — ConvertX embedded styles (scoped to .tools-*)
+   ================================================================ */
+.tools-btn {
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  width: 32px;
+  height: 32px;
+  color: var(--text);
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  position: relative;
+}
+.tools-btn:hover { background: var(--surface-2); }
+.tools-btn-label {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  background: var(--accent);
+  color: #06120f;
+  font-size: 8px;
+  font-weight: 700;
+  border-radius: 4px;
+  padding: 1px 3px;
+  line-height: 1.2;
+  pointer-events: none;
+}
+
+/* Tools Overlay */
+.tools-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.72);
+  backdrop-filter: blur(6px);
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 12px;
+  overflow-y: auto;
+}
+.tools-overlay[hidden] { display: none; }
+
+.tools-panel {
+  background: #0d1120;
+  border: 1px solid rgba(99,202,255,0.18);
+  border-radius: 16px;
+  width: 100%;
+  max-width: 720px;
+  box-shadow: 0 24px 80px rgba(0,0,0,0.7);
+  overflow: hidden;
+  margin: auto;
+}
+
+.tools-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px;
+  border-bottom: 1px solid rgba(255,255,255,0.07);
+  background: rgba(255,255,255,0.03);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+.tools-panel-title {
+  font-size: 15px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #e2e8f0;
+}
+.tools-panel-title span {
+  color: #63caff;
+  font-size: 13px;
+  font-weight: 500;
+}
+.tools-close-btn {
+  background: rgba(255,255,255,0.07);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 7px;
+  width: 28px; height: 28px;
+  color: #94a3b8;
+  cursor: pointer;
+  font-size: 14px;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.15s;
+}
+.tools-close-btn:hover { background: rgba(255,255,255,0.12); color: #e2e8f0; }
+
+/* Search inside tools */
+.tools-search-wrap {
+  padding: 12px 18px;
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+}
+.tools-search-inner {
+  position: relative;
+}
+.tools-search-inner input {
+  width: 100%;
+  padding: 8px 12px 8px 34px;
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(99,202,255,0.18);
+  border-radius: 9px;
+  color: #e2e8f0;
+  font-size: 13px;
+  font-family: inherit;
+  outline: none;
+  transition: border-color 0.2s;
+}
+.tools-search-inner input::placeholder { color: #64748b; }
+.tools-search-inner input:focus { border-color: #63caff; }
+.tools-search-icon {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #64748b;
+  font-size: 13px;
+  pointer-events: none;
+}
+
+/* Category filter */
+.tools-cat-row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 10px 18px;
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+}
+.tools-cat-btn {
+  padding: 4px 10px;
+  border-radius: 100px;
+  border: 1px solid rgba(255,255,255,0.1);
+  background: rgba(255,255,255,0.04);
+  color: #94a3b8;
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s;
+  font-family: inherit;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.tools-cat-btn:hover { border-color: #63caff; color: #63caff; }
+.tools-cat-btn.active {
+  background: rgba(99,202,255,0.12);
+  border-color: #63caff;
+  color: #63caff;
+}
+
+/* Tool sections inside panel */
+.tools-body {
+  padding: 14px 18px 18px;
+  max-height: calc(100vh - 280px);
+  overflow-y: auto;
+}
+.tools-section { margin-bottom: 18px; }
+.tools-section-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+}
+.tools-section-icon {
+  width: 24px; height: 24px;
+  border-radius: 6px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px;
+  flex-shrink: 0;
+}
+.tools-section-name {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: #64748b;
+}
+.tools-section-count {
+  font-size: 10px;
+  color: #475569;
+  margin-left: auto;
+  font-family: ui-monospace, monospace;
+}
+
+/* Tool grid */
+.tools-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 6px;
+}
+.tool-item {
+  background: rgba(255,255,255,0.03);
+  border: 1px solid rgba(255,255,255,0.07);
+  border-radius: 9px;
+  padding: 10px;
+  cursor: pointer;
+  transition: all 0.15s;
+  position: relative;
+  overflow: hidden;
+}
+.tool-item:hover {
+  border-color: rgba(99,202,255,0.3);
+  background: rgba(99,202,255,0.05);
+  transform: translateY(-1px);
+}
+.tool-item-icon { font-size: 18px; line-height: 1; margin-bottom: 5px; }
+.tool-item-name { font-size: 11px; font-weight: 600; color: #e2e8f0; line-height: 1.3; margin-bottom: 2px; }
+.tool-item-desc { font-size: 10px; color: #64748b; line-height: 1.3; }
+.tool-item-badge {
+  position: absolute;
+  top: 5px; right: 5px;
+  font-size: 8px;
+  padding: 2px 4px;
+  border-radius: 4px;
+  font-weight: 700;
+  font-family: ui-monospace, monospace;
+}
+
+/* Category color variants */
+.tcat-video .tools-section-icon { background: rgba(251,191,36,0.12); color: #fbbf24; }
+.tcat-image .tools-section-icon { background: rgba(99,202,255,0.12); color: #63caff; }
+.tcat-pdf   .tools-section-icon { background: rgba(248,113,113,0.12); color: #f87171; }
+.tcat-gif   .tools-section-icon { background: rgba(167,139,250,0.12); color: #a78bfa; }
+.tcat-compress .tools-section-icon { background: rgba(52,211,153,0.12); color: #34d399; }
+.tcat-tools .tools-section-icon { background: rgba(99,202,255,0.12); color: #00e5ff; }
+.tcat-others .tools-section-icon { background: rgba(167,139,250,0.12); color: #a78bfa; }
+
+.tbadge-video   { background: rgba(251,191,36,0.15);  color: #fbbf24; }
+.tbadge-image   { background: rgba(99,202,255,0.15);  color: #63caff; }
+.tbadge-pdf     { background: rgba(248,113,113,0.15); color: #f87171; }
+.tbadge-gif     { background: rgba(167,139,250,0.15); color: #a78bfa; }
+.tbadge-compress{ background: rgba(52,211,153,0.15);  color: #34d399; }
+.tbadge-tools   { background: rgba(0,229,255,0.15);   color: #00e5ff; }
+.tbadge-others  { background: rgba(167,139,250,0.15); color: #a78bfa; }
+
+/* Converter modal */
+.conv-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.85);
+  backdrop-filter: blur(10px);
+  z-index: 300;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+.conv-overlay.open { opacity: 1; pointer-events: all; }
+
+.conv-modal {
+  background: #0d1120;
+  border: 1px solid rgba(99,202,255,0.25);
+  border-radius: 16px;
+  width: 100%;
+  max-width: 500px;
+  padding: 22px;
+  position: relative;
+  transform: translateY(16px) scale(0.97);
+  transition: transform 0.2s;
+  box-shadow: 0 24px 80px rgba(0,0,0,0.7);
+  max-height: 90vh;
+  overflow-y: auto;
+}
+.conv-overlay.open .conv-modal { transform: translateY(0) scale(1); }
+
+.conv-modal-close {
+  position: absolute;
+  top: 14px; right: 14px;
+  width: 28px; height: 28px;
+  border-radius: 7px;
+  background: rgba(255,255,255,0.07);
+  border: 1px solid rgba(255,255,255,0.1);
+  color: #94a3b8;
+  cursor: pointer;
+  font-size: 13px;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.15s;
+}
+.conv-modal-close:hover { background: rgba(255,255,255,0.12); color: #e2e8f0; }
+.conv-modal-icon { font-size: 28px; margin-bottom: 8px; }
+.conv-modal-title { font-size: 18px; font-weight: 700; color: #e2e8f0; margin-bottom: 4px; }
+.conv-modal-sub { color: #64748b; font-size: 13px; margin-bottom: 18px; line-height: 1.5; }
+
+/* Upload zone */
+.conv-upload-zone {
+  border: 2px dashed rgba(99,202,255,0.25);
+  border-radius: 12px;
+  padding: 28px 16px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s;
+  background: rgba(99,202,255,0.02);
+  position: relative;
+}
+.conv-upload-zone:hover, .conv-upload-zone.drag-over {
+  border-color: #63caff;
+  background: rgba(99,202,255,0.05);
+}
+.conv-upload-zone input[type="file"] {
+  position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;
+}
+.conv-up-icon { font-size: 28px; margin-bottom: 8px; }
+.conv-up-title { font-size: 14px; font-weight: 600; color: #e2e8f0; margin-bottom: 4px; }
+.conv-up-hint  { font-size: 12px; color: #64748b; }
+.conv-up-formats {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; margin-top: 10px;
+}
+.conv-fmt-tag {
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: rgba(255,255,255,0.07);
+  border: 1px solid rgba(255,255,255,0.1);
+  font-size: 10px;
+  font-family: ui-monospace, monospace;
+  color: #94a3b8;
+}
+
+/* File chosen */
+.conv-file-chosen {
+  background: rgba(52,211,153,0.06);
+  border: 1px solid rgba(52,211,153,0.2);
+  border-radius: 10px;
+  padding: 10px 14px;
+  display: none;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+}
+.conv-file-chosen.show { display: flex; }
+.conv-fc-icon { font-size: 20px; }
+.conv-fc-info { flex: 1; min-width: 0; }
+.conv-fc-name { font-size: 13px; font-weight: 600; color: #e2e8f0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.conv-fc-size { font-size: 11px; color: #94a3b8; margin-top: 2px; }
+.conv-fc-remove {
+  width: 26px; height: 26px;
+  border-radius: 6px;
+  background: rgba(248,113,113,0.1);
+  border: 1px solid rgba(248,113,113,0.2);
+  color: #f87171;
+  cursor: pointer;
+  font-size: 12px;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+  transition: all 0.15s;
+}
+.conv-fc-remove:hover { background: rgba(248,113,113,0.2); }
+
+/* Output select */
+.conv-out-wrap { margin-top: 14px; }
+.conv-out-wrap label {
+  font-size: 11px;
+  font-weight: 600;
+  color: #64748b;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  display: block;
+  margin-bottom: 6px;
+}
+.conv-out-select {
+  width: 100%;
+  padding: 9px 12px;
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 9px;
+  color: #e2e8f0;
+  font-family: inherit;
+  font-size: 14px;
+  outline: none;
+  cursor: pointer;
+  transition: border-color 0.2s;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%2364748b' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+}
+.conv-out-select:focus { border-color: #63caff; }
+
+/* Convert button */
+.conv-btn {
+  width: 100%;
+  padding: 11px;
+  margin-top: 14px;
+  border-radius: 10px;
+  border: none;
+  background: linear-gradient(135deg, #63caff 0%, #3b82f6 100%);
+  color: #fff;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.conv-btn:hover { transform: translateY(-1px); box-shadow: 0 8px 24px rgba(99,202,255,0.25); }
+.conv-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; box-shadow: none; }
+
+/* Progress */
+.conv-progress { margin-top: 14px; display: none; }
+.conv-progress.show { display: block; }
+.conv-progress-track {
+  height: 5px;
+  background: rgba(255,255,255,0.07);
+  border-radius: 100px;
+  overflow: hidden;
+  margin-bottom: 6px;
+}
+.conv-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #63caff, #3b82f6);
+  border-radius: 100px;
+  width: 0%;
+  transition: width 0.3s;
+}
+.conv-progress-label { font-size: 11px; color: #94a3b8; font-family: ui-monospace, monospace; }
+
+/* Result */
+.conv-result { margin-top: 14px; display: none; }
+.conv-result.show { display: block; }
+.conv-result-box {
+  background: rgba(52,211,153,0.06);
+  border: 1px solid rgba(52,211,153,0.25);
+  border-radius: 10px;
+  padding: 16px;
+  text-align: center;
+}
+.conv-res-icon { font-size: 24px; margin-bottom: 6px; }
+.conv-res-title { font-size: 14px; font-weight: 700; color: #34d399; margin-bottom: 4px; }
+.conv-res-sub { font-size: 11px; color: #94a3b8; margin-bottom: 12px; }
+.conv-dl-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 8px 18px;
+  background: rgba(52,211,153,0.12);
+  border: 1px solid rgba(52,211,153,0.3);
+  border-radius: 8px;
+  color: #34d399;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s;
+  text-decoration: none;
+}
+.conv-dl-btn:hover { background: rgba(52,211,153,0.2); }
+
+/* Error */
+.conv-error {
+  margin-top: 10px;
+  background: rgba(248,113,113,0.06);
+  border: 1px solid rgba(248,113,113,0.2);
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 12px;
+  color: #f87171;
+  display: none;
+  line-height: 1.5;
+}
+.conv-error.show { display: block; }
+
+
+/* Server-required notice — see extended styles below */
+
+/* Scrollbar inside tools body */
+.tools-body::-webkit-scrollbar { width: 4px; }
+.tools-body::-webkit-scrollbar-track { background: transparent; }
+.tools-body::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 2px; }
+
+/* Server-required tool indicator */
+.tool-item-server {
+  opacity: 0.75;
+}
+.tool-item-server:hover {
+  border-color: rgba(251,191,36,0.35) !important;
+  background: rgba(251,191,36,0.04) !important;
+}
+.tool-server-badge {
+  position: absolute;
+  top: 5px; left: 5px;
+  font-size: 7px;
+  padding: 1px 4px;
+  border-radius: 4px;
+  font-weight: 700;
+  background: rgba(251,191,36,0.12);
+  color: #fbbf24;
+  border: 1px solid rgba(251,191,36,0.2);
+  font-family: ui-monospace, monospace;
+  pointer-events: none;
+}
+
+/* Server notice improvements */
+.conv-server-notice {
+  margin-top: 10px;
+  background: rgba(251,191,36,0.06);
+  border: 1px solid rgba(251,191,36,0.25);
+  border-radius: 8px;
+  padding: 12px 14px;
+  font-size: 12px;
+  color: #fbbf24;
+  line-height: 1.7;
+  display: none;
+}
+.conv-server-notice.show { display: block; }
+.conv-server-notice strong { display: block; margin-bottom: 6px; font-size: 13px; }
+
+/* Disabled convert button for server tools */
+.conv-btn:disabled {
+  background: rgba(255,255,255,0.06) !important;
+  color: #64748b !important;
+  border: 1px solid rgba(255,255,255,0.08);
+  cursor: not-allowed;
+  transform: none !important;
+  box-shadow: none !important;
+}
+</style>
+</head>
+<body>
+
+<div class="app" id="app">
+
+  <!-- ======================= HEADER ======================= -->
+  <header class="bar">
+    <div class="bar-left">
+      <span class="brand">Quickshoot</span>
+      <span class="room-tag" id="roomTag" hidden></span>
+    </div>
+    <div class="bar-right">
+      <span class="peer-count" id="peerCount" hidden></span>
+      <!-- TOOLS BUTTON (new) -->
+      <button class="tools-btn icon-btn" id="toolsBtn" aria-label="Tools" title="File Converter Tools">
+        Tools
+        <span class="tools-btn-label">NEW</span>
+      </button>
+      <button class="icon-btn" id="settingsBtn" aria-label="Settings" hidden>⚙</button>
+    </div>
+  </header>
+
+  <!-- ======================= HOME SCREEN ======================= -->
+  <main class="screen" id="screenHome">
+    <section class="link-art" aria-hidden="true">
+      <div class="node node-a">A</div>
+      <div class="link-line"><span class="pulse"></span></div>
+      <div class="node node-b">B</div>
+    </section>
+    <p class="link-caption">Direct encrypted link · no middleman, no account</p>
+
+    <div class="choice-grid">
+      <div class="choice-card">
+        <h2>Host a session</h2>
+        <p>Create a room and share the code.</p>
+        <button class="btn primary" id="hostBtn">Host a session</button>
+      </div>
+      <div class="choice-card">
+        <h2>Join with a code</h2>
+        <p>Enter a code someone shared with you.</p>
+        <form id="joinForm" autocomplete="off">
+          <input id="joinCodeInput" class="code-input" type="text" inputmode="text"
+            placeholder="XXXX-XXXX" maxlength="9" aria-label="Room code">
+          <button class="btn secondary" type="submit">Join session</button>
+        </form>
+      </div>
+    </div>
+
+    <p class="fine-print">No accounts. No tracking. Nothing is stored once the session ends.</p>
+    <p class="error-text" id="homeError" hidden></p>
+  </main>
+
+  <!-- ======================= WAITING SCREEN ======================= -->
+  <main class="screen" id="screenWaiting" hidden>
+    <div class="waiting-box">
+      <p class="waiting-label" id="waitingLabel">Setting up your room…</p>
+      <div class="room-code-display" id="roomCodeBlock" hidden>
+        <span class="room-code" id="roomCodeText">----.----</span>
+        <button class="btn small" id="copyCodeBtn">Copy code</button>
+      </div>
+      <img id="qrImg" class="qr-img" alt="QR code for room link" hidden>
+      <p class="waiting-hint" id="waitingHint">Share this code with anyone. Multiple people can join the same room.</p>
+      <button class="btn ghost" id="cancelWaitBtn">Cancel</button>
+    </div>
+  </main>
+
+  <!-- ======================= CHAT SCREEN ======================= -->
+  <main class="screen chat-screen" id="screenChat" hidden>
+    <section class="messages" id="messages" aria-live="polite"></section>
+    <section class="file-panel" id="filePanel">
+      <div class="file-drop" id="fileDrop">
+        <span>Drag files here, or</span>
+        <label class="btn small" for="fileInput">Choose files</label>
+        <input type="file" id="fileInput" multiple hidden>
+      </div>
+      <ul class="file-list" id="fileList"></ul>
+    </section>
+    <form class="composer" id="composerForm" autocomplete="off">
+      <button type="button" class="icon-btn" id="attachBtn" aria-label="Attach file">📎</button>
+      <div class="composer-input-wrap">
+        <textarea id="messageInput" rows="1" maxlength="4000"
+          placeholder="Message…" aria-label="Message"></textarea>
+        <span class="typing-indicator" id="typingIndicator" hidden>Peer is typing…</span>
+      </div>
+      <button class="btn primary small" type="submit" id="sendBtn">Send</button>
+    </form>
+  </main>
+
+</div>
+
+<!-- ======================= SETTINGS OVERLAY ======================= -->
+<div class="overlay" id="settingsOverlay" hidden>
+  <div class="settings-panel" role="dialog" aria-label="Settings">
+    <div class="settings-row">
+      <span>Connection</span><span id="settingsConnState">—</span>
+    </div>
+    <div class="settings-row">
+      <span>Room code</span><span id="settingsRoomCode">—</span>
+    </div>
+    <div class="settings-row">
+      <span>Session length</span><span id="settingsTimer">00:00</span>
+    </div>
+    <div class="settings-row">
+      <span>Encryption</span><span>AES-256-GCM, key never leaves your devices</span>
+    </div>
+    <div class="settings-row">
+      <span>Theme</span>
+      <button class="btn ghost small" id="themeToggleBtn" type="button" aria-label="Toggle theme">🌙 Dark</button>
+    </div>
+    <hr>
+    <button class="btn danger" id="leaveBtn">End chat</button>
+    <button class="btn ghost" id="closeSettingsBtn">Close</button>
+  </div>
+</div>
+
+<!-- ======================= LEAVE CONFIRM ======================= -->
+<div class="overlay" id="leaveConfirmOverlay" hidden>
+  <div class="settings-panel" role="alertdialog" aria-label="Confirm leave">
+    <p>Leave this session? The connection will close and your encryption keys will be destroyed on both sides. This can't be undone.</p>
+    <div class="confirm-row">
+      <button class="btn ghost" id="leaveCancelBtn">Stay</button>
+      <button class="btn danger" id="leaveConfirmBtn">End chat</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+
+<!-- ======================= TOOLS OVERLAY ======================= -->
+<div class="tools-overlay" id="toolsOverlay" hidden>
+  <div class="tools-panel" role="dialog" aria-label="File Converter Tools">
+
+    <div class="tools-panel-header">
+      <div class="tools-panel-title">
+         File Converter Tools
+        <span>Convert any file, instantly</span>
+      </div>
+      <button class="tools-close-btn" id="toolsCloseBtn" aria-label="Close tools"></button>
+    </div>
+
+    <div class="tools-search-wrap">
+      <div class="tools-search-inner">
+        <span class="tools-search-icon"></span>
+        <input type="text" id="toolsSearch" placeholder="Search — e.g. PDF to JPG, MP4 to GIF…" />
+      </div>
+    </div>
+
+    <div class="tools-cat-row" id="toolsCatRow">
+      <button class="tools-cat-btn active" data-cat="all"> All</button>
+      <button class="tools-cat-btn" data-cat="video"> Video</button>
+      <button class="tools-cat-btn" data-cat="image"> Image</button>
+      <button class="tools-cat-btn" data-cat="pdf"> PDF</button>
+      <button class="tools-cat-btn" data-cat="gif"> GIF</button>
+      <button class="tools-cat-btn" data-cat="compress"> Compress</button>
+      <button class="tools-cat-btn" data-cat="tools"> Tools</button>
+      <button class="tools-cat-btn" data-cat="others"> Others</button>
+    </div>
+
+    <div class="tools-body" id="toolsBody"></div>
+  </div>
+</div>
+
+<!-- ======================= CONVERTER MODAL ======================= -->
+<div class="conv-overlay" id="convOverlay">
+  <div class="conv-modal">
+    <button class="conv-modal-close" id="convModalClose"></button>
+    <div class="conv-modal-icon" id="convIcon"></div>
+    <div class="conv-modal-title" id="convTitle"></div>
+    <div class="conv-modal-sub" id="convSub"></div>
+
+    <div class="conv-upload-zone" id="convUploadZone">
+      <input type="file" id="convFileInput" />
+      <div class="conv-up-icon"></div>
+      <div class="conv-up-title">Drop your file here</div>
+      <div class="conv-up-hint">or click to browse</div>
+      <div class="conv-up-formats" id="convUpFormats"></div>
+    </div>
+
+    <div class="conv-file-chosen" id="convFileChosen">
+      <div class="conv-fc-icon" id="convFcIcon"></div>
+      <div class="conv-fc-info">
+        <div class="conv-fc-name" id="convFcName"></div>
+        <div class="conv-fc-size" id="convFcSize"></div>
+      </div>
+      <button class="conv-fc-remove" id="convFcRemove"></button>
+    </div>
+
+    <div class="conv-out-wrap" id="convOutWrap">
+      <label>Output Format</label>
+      <select class="conv-out-select" id="convOutSelect"></select>
+    </div>
+
+    <!-- Extra options injected per-tool -->
+    <div id="convExtraOpts" style="display:none; margin-top:12px;"></div>
+
+    <div class="conv-error" id="convError"></div>
+    <div class="conv-server-notice" id="convServerNotice"><strong>Server-side processing required</strong><span id="convServerMsg"></span></div>
+    <button class="conv-btn" id="convBtn"> Convert Now</button>
+
+    <div class="conv-progress" id="convProgress">
+      <div class="conv-progress-track">
+        <div class="conv-progress-fill" id="convProgressFill"></div>
+      </div>
+      <div class="conv-progress-label" id="convProgressLabel">Processing…</div>
+    </div>
+
+    <div class="conv-result" id="convResult">
+      <div class="conv-result-box">
+        <div class="conv-res-icon"></div>
+        <div class="conv-res-title">Conversion Complete!</div>
+        <div class="conv-res-sub" id="convResSub"></div>
+        <a class="conv-dl-btn" id="convDlBtn" href="#" download> Download File</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="js/app.js"></script>
+
+<!-- ======================= TOOLS SCRIPT ======================= -->
+<script>
+//  TOOL DATA
+// Legend: browserOk:true = works fully in browser | browserOk:false = needs server (shows yellow notice)
+const CONV_TOOLS = {
+  video: {
+    label: 'Video & Audio', icon: '🎬', colorClass: 'tcat-video', badgeClass: 'tbadge-video',
+    items: [
+      { name: 'Video Converter',  desc: 'Convert between video formats',  icon: '🎬', inputs: ['mp4','mov','avi','mkv','webm','flv'], outputs: ['mp4','mov','avi','mkv','webm'], browserOk: false },
+      { name: 'Audio Converter',  desc: 'Convert audio files',             icon: '🎵', inputs: ['mp3','wav','ogg','flac','aac','m4a'], outputs: ['mp3','wav','ogg','flac','aac'], browserOk: false },
+      { name: 'MP3 Converter',    desc: 'Convert any audio to MP3',        icon: '🎵', inputs: ['wav','ogg','flac','aac','m4a'], outputs: ['mp3'], browserOk: false },
+      { name: 'Video to MP3',     desc: 'Extract audio from video',        icon: '🎤', inputs: ['mp4','mov','avi','mkv','webm'], outputs: ['mp3','wav','aac'], browserOk: false },
+      { name: 'MP4 Converter',    desc: 'Convert any video to MP4',        icon: '📹', inputs: ['mov','avi','mkv','webm','flv'], outputs: ['mp4'], browserOk: false },
+      { name: 'MOV to MP4',       desc: 'Convert MOV to MP4',              icon: '📹', inputs: ['mov'], outputs: ['mp4'], browserOk: false },
+      { name: 'MP3 to OGG',       desc: 'Convert MP3 to OGG',             icon: '🎵', inputs: ['mp3'], outputs: ['ogg'], browserOk: false },
+    ]
+  },
+  image: {
+    label: 'Image', icon: '🖼️', colorClass: 'tcat-image', badgeClass: 'tbadge-image',
+    items: [
+      { name: 'Image Converter',  desc: 'Convert between image formats',   icon: '🖼️', inputs: ['jpg','jpeg','png','webp','gif','bmp','heic'], outputs: ['jpg','png','webp'], browserOk: true },
+      { name: 'WEBP to PNG',      desc: 'Convert WEBP to PNG',             icon: '🔄', inputs: ['webp'], outputs: ['png'], browserOk: true },
+      { name: 'JPG to PNG',       desc: 'Convert JPG to PNG',              icon: '🔄', inputs: ['jpg','jpeg'], outputs: ['png'], browserOk: true },
+      { name: 'PNG to SVG',       desc: 'Convert PNG to SVG (trace)',      icon: '✏️', inputs: ['png'], outputs: ['svg'], browserOk: false, serverReason: 'Raster-to-vector tracing requires server-side processing. Try Inkscape, Vector Magic, or Adobe Express for accurate results.' },
+      { name: 'HEIC to JPG',      desc: 'Convert iPhone HEIC to JPG',     icon: '📱', inputs: ['heic','heif'], outputs: ['jpg','png'], browserOk: true },
+      { name: 'HEIC to PNG',      desc: 'Convert iPhone HEIC to PNG',     icon: '📱', inputs: ['heic','heif'], outputs: ['png','jpg'], browserOk: true },
+      { name: 'WEBP to JPG',      desc: 'Convert WEBP to JPG',             icon: '🔄', inputs: ['webp'], outputs: ['jpg','jpeg'], browserOk: true },
+      { name: 'SVG Converter',    desc: 'Convert SVG to PNG/JPG',          icon: '✏️', inputs: ['svg'], outputs: ['png','jpg'], browserOk: true },
+    ]
+  },
+  pdf: {
+    label: 'PDF & Documents', icon: '📄', colorClass: 'tcat-pdf', badgeClass: 'tbadge-pdf',
+    items: [
+      { name: 'PDF to JPG',       desc: 'Convert PDF pages to JPG/PNG',   icon: '📷', inputs: ['pdf'], outputs: ['jpg','png'], browserOk: true },
+      { name: 'JPG to PDF',       desc: 'Convert images to PDF',           icon: '📄', inputs: ['jpg','jpeg','png','webp'], outputs: ['pdf'], browserOk: true },
+      { name: 'HEIC to PDF',      desc: 'Convert HEIC photo to PDF',       icon: '📄', inputs: ['heic','heif'], outputs: ['pdf'], browserOk: true },
+      { name: 'DOCX to PDF',      desc: 'Convert Word to PDF',             icon: '📝', inputs: ['docx','doc'], outputs: ['pdf'], browserOk: false, serverReason: 'Converting Word documents to PDF requires server-side processing (LibreOffice/Pandoc). Try Google Docs → File → Download as PDF, or use CloudConvert.' },
+      { name: 'PDF to Word',      desc: 'Convert PDF to editable DOCX',   icon: '📝', inputs: ['pdf'], outputs: ['docx'], browserOk: false, serverReason: 'PDF-to-Word conversion requires server-side processing to extract and reflow text. Try Smallpdf, ILovePDF, or Adobe Acrobat.' },
+      { name: 'EPUB to PDF',      desc: 'Convert eBook to PDF',            icon: '📚', inputs: ['epub'], outputs: ['pdf'], browserOk: false, serverReason: 'EPUB-to-PDF conversion requires server-side processing (Calibre/Pandoc). Try Calibre (free desktop app) or CloudConvert.' },
+      { name: 'PDF Converter',    desc: 'Convert PDF to images or text',   icon: '📄', inputs: ['pdf'], outputs: ['jpg','png'], browserOk: true },
+    ]
+  },
+  gif: {
+    label: 'GIF', icon: '🎞️', colorClass: 'tcat-gif', badgeClass: 'tbadge-gif',
+    items: [
+      { name: 'Video to GIF',     desc: 'Convert video clip to GIF',       icon: '🎞️', inputs: ['mp4','mov','avi','webm'], outputs: ['gif'], browserOk: false, serverReason: 'Video-to-GIF conversion requires FFmpeg for frame extraction. Use Ezgif.com or GIPHY for browser-based conversion, or install FFmpeg locally.' },
+      { name: 'MP4 to GIF',       desc: 'Convert MP4 to animated GIF',    icon: '🎞️', inputs: ['mp4'], outputs: ['gif'], browserOk: false, serverReason: 'MP4-to-GIF requires FFmpeg for frame extraction and palette generation. Use Ezgif.com or GIPHY for browser-based conversion.' },
+      { name: 'WEBM to GIF',      desc: 'Convert WEBM to GIF',             icon: '🎞️', inputs: ['webm'], outputs: ['gif'], browserOk: false, serverReason: 'WEBM-to-GIF requires FFmpeg for frame extraction. Use Ezgif.com or GIPHY for browser-based conversion.' },
+      { name: 'GIF to APNG',      desc: 'Convert GIF to APNG',             icon: '🔄', inputs: ['gif'], outputs: ['png'], browserOk: false, serverReason: 'GIF-to-APNG animated conversion requires server-side processing. Try EZGIF.com/gif-to-apng for this format.' },
+      { name: 'WEBP to GIF',      desc: 'Convert animated WEBP to GIF',   icon: '🔄', inputs: ['webp'], outputs: ['gif'], browserOk: false, serverReason: 'Animated WEBP-to-GIF conversion requires server-side processing. Try Ezgif.com or CloudConvert.' },
+      { name: 'MOV to GIF',       desc: 'Convert MOV to GIF',              icon: '🎞️', inputs: ['mov'], outputs: ['gif'], browserOk: false, serverReason: 'MOV-to-GIF requires FFmpeg for frame extraction. Use Ezgif.com or install FFmpeg locally.' },
+      { name: 'AVI to GIF',       desc: 'Convert AVI to GIF',              icon: '🎞️', inputs: ['avi'], outputs: ['gif'], browserOk: false, serverReason: 'AVI-to-GIF requires FFmpeg for frame extraction. Use Ezgif.com or install FFmpeg locally.' },
+    ]
+  },
+  compress: {
+    label: 'Compress', icon: '📦', colorClass: 'tcat-compress', badgeClass: 'tbadge-compress',
+    items: [
+      { name: 'Image Compressor',  desc: 'Reduce image file size',         icon: '🗜️', inputs: ['jpg','jpeg','png','webp'], outputs: ['jpg','png','webp'], browserOk: true },
+      { name: 'JPEG Compressor',   desc: 'Compress JPEG images',           icon: '🗜️', inputs: ['jpg','jpeg'], outputs: ['jpg'], browserOk: true },
+      { name: 'PNG Compressor',    desc: 'Compress PNG images',            icon: '🗜️', inputs: ['png'], outputs: ['png'], browserOk: true },
+      { name: 'PDF Compressor',    desc: 'Reduce PDF file size',           icon: '🗜️', inputs: ['pdf'], outputs: ['pdf'], browserOk: true },
+      { name: 'GIF Compressor',    desc: 'Reduce GIF file size',           icon: '🗜️', inputs: ['gif'], outputs: ['gif'], browserOk: false, serverReason: 'GIF compression (palette optimization, frame deduplication) requires server-side processing. Try Ezgif.com/optimize for GIF compression.' },
+      { name: 'Video Compressor',  desc: 'Reduce video file size',         icon: '🗜️', inputs: ['mp4','mov','avi','mkv','webm'], outputs: ['mp4'], browserOk: false, serverReason: 'Video compression requires FFmpeg for re-encoding. Try HandBrake (free desktop app), CloudConvert, or FFmpeg locally.' },
+      { name: 'WAV Compressor',    desc: 'Convert WAV to compressed audio',icon: '🗜️', inputs: ['wav'], outputs: ['mp3','ogg'], browserOk: false, serverReason: 'Audio compression requires server-side encoding (FFmpeg/LAME). Try CloudConvert, or FFmpeg locally: ffmpeg -i input.wav output.mp3' },
+    ]
+  },
+  tools: {
+    label: 'Tools', icon: '🔧', colorClass: 'tcat-tools', badgeClass: 'tbadge-tools',
+    items: [
+      { name: 'Rotate Image',     desc: 'Rotate images 90°/180°/270°',    icon: '🔄', inputs: ['jpg','jpeg','png','webp'], outputs: ['jpg','png','webp'], browserOk: true },
+      { name: 'Crop Image',       desc: 'Crop image to square (center)',   icon: '✂️', inputs: ['jpg','jpeg','png','webp'], outputs: ['jpg','png','webp'], browserOk: true },
+      { name: 'Flip Image',       desc: 'Flip image horizontally/vertically', icon: '↔️', inputs: ['jpg','jpeg','png','webp'], outputs: ['jpg','png','webp'], browserOk: true },
+      { name: 'Image Enlarge',    desc: 'Upscale image 2x resolution',    icon: '🔍', inputs: ['jpg','jpeg','png','webp'], outputs: ['jpg','png'], browserOk: true },
+      { name: 'GIF Maker',        desc: 'Create GIF from multiple images', icon: '🎞️', inputs: ['jpg','jpeg','png','webp'], outputs: ['gif'], browserOk: true, multiFile: true },
+      { name: 'Trim Video',       desc: 'Cut video to a specific length',  icon: '⏱️', inputs: ['mp4','mov','avi','mkv','webm'], outputs: ['mp4'], browserOk: false, serverReason: 'Video trimming requires FFmpeg for accurate keyframe cutting. Use Clideo.com, Kapwing, or FFmpeg locally: ffmpeg -ss 0 -t 30 -i input.mp4 output.mp4' },
+      { name: 'Crop Video',       desc: 'Trim and crop video files',       icon: '✂️', inputs: ['mp4','mov','avi','mkv'], outputs: ['mp4'], browserOk: false, serverReason: 'Video cropping requires FFmpeg for re-encoding. Use Kapwing, Clideo.com, or FFmpeg locally.' },
+      { name: 'PDF Merge',        desc: 'Combine multiple PDFs into one',  icon: '📎', inputs: ['pdf'], outputs: ['pdf'], browserOk: true },
+      { name: 'PDF Split',        desc: 'Extract pages from PDF',          icon: '✂️', inputs: ['pdf'], outputs: ['pdf'], browserOk: true },
+      { name: 'Protect PDF',      desc: 'Password-protect a PDF',          icon: '🔒', inputs: ['pdf'], outputs: ['pdf'], browserOk: true },
+      { name: 'Crop PDF',         desc: 'Crop margins from PDF pages',     icon: '✂️', inputs: ['pdf'], outputs: ['pdf'], browserOk: true },
+    ]
+  },
+  others: {
+    label: 'Others', icon: '⚙️', colorClass: 'tcat-others', badgeClass: 'tbadge-others',
+    items: [
+      { name: 'CSV to JSON',       desc: 'Convert CSV data to JSON',       icon: '🔄', inputs: ['csv'], outputs: ['json'], browserOk: true },
+      { name: 'JSON to CSV',       desc: 'Convert JSON to CSV',            icon: '🔄', inputs: ['json'], outputs: ['csv'], browserOk: true },
+      { name: 'Archive Converter', desc: 'Create ZIP from files or extract ZIP', icon: '📦', inputs: ['zip','jpg','jpeg','png','pdf','txt','csv','json'], outputs: ['zip'], browserOk: true, multiFile: true },
+      { name: 'HTML to PDF',       desc: 'Print HTML file to PDF',         icon: '📄', inputs: ['html'], outputs: ['pdf'], browserOk: true },
+    ]
+  }
+};
+
+//  RENDER TOOLS PANEL
+const toolsBody = document.getElementById('toolsBody');
+let convActiveCat = 'all', convSearch = '';
+
+let convCurrentTool = null, convCurrentFile = null, convCurrentFiles = [], convDownloadUrl = null;
+
+function renderToolsPanel() {
+  toolsBody.innerHTML = '';
+  const q = convSearch;
+  Object.entries(CONV_TOOLS).forEach(([catKey, cat]) => {
+    if (convActiveCat !== 'all' && convActiveCat !== catKey) return;
+    let items = cat.items;
+    if (q) {
+      items = items.filter(t =>
+        t.name.toLowerCase().includes(q) ||
+        t.desc.toLowerCase().includes(q) ||
+        t.outputs.some(o => o.includes(q)) ||
+        t.inputs.some(i => i.includes(q))
+      );
+    }
+    if (!items.length) return;
+
+    const sec = document.createElement('div');
+    sec.className = `tools-section ${cat.colorClass}`;
+    sec.innerHTML = `
+      <div class="tools-section-header">
+        <div class="tools-section-icon">${cat.icon}</div>
+        <span class="tools-section-name">${cat.label}</span>
+        <span class="tools-section-count">${items.length} tools</span>
+      </div>
+      <div class="tools-grid">
+        ${items.map(t => `
+          <div class="tool-item${t.browserOk === false ? ' tool-item-server' : ''}" data-tool='${JSON.stringify(t).replace(/'/g,"&#39;")}'>
+            <span class="tool-item-badge ${cat.badgeClass}">${t.outputs[0].toUpperCase()}</span>
+            ${t.browserOk === false ? '<span class="tool-server-badge" title="Requires server">⚡ Server</span>' : ''}
+            <div class="tool-item-icon">${t.icon}</div>
+            <div class="tool-item-name">${t.name}</div>
+            <div class="tool-item-desc">${t.desc}</div>
+          </div>
+        `).join('')}
+      </div>
+    `;
+    toolsBody.appendChild(sec);
+  });
+  bindToolItems();
+}
+
+function bindToolItems() {
+  document.querySelectorAll('.tool-item').forEach(card => {
+    card.addEventListener('click', () => {
+      const tool = JSON.parse(card.dataset.tool);
+      openConvModal(tool);
+    });
+  });
+}
+
+//  TOOLS OVERLAY
+const toolsOverlay = document.getElementById('toolsOverlay');
+document.getElementById('toolsBtn').addEventListener('click', () => {
+  toolsOverlay.hidden = false;
+  renderToolsPanel();
+});
+document.getElementById('toolsCloseBtn').addEventListener('click', () => {
+  toolsOverlay.hidden = true;
+});
+toolsOverlay.addEventListener('click', e => {
+  if (e.target === toolsOverlay) toolsOverlay.hidden = true;
+});
+
+// Category filter
+document.getElementById('toolsCatRow').addEventListener('click', e => {
+  const btn = e.target.closest('.tools-cat-btn');
+  if (!btn) return;
+  document.querySelectorAll('.tools-cat-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  convActiveCat = btn.dataset.cat;
+  renderToolsPanel();
+});
+
+// Search
+document.getElementById('toolsSearch').addEventListener('input', e => {
+  convSearch = e.target.value.toLowerCase().trim();
+  renderToolsPanel();
+});
+
+//  CONVERTER MODAL
+// modal state (declared above)
+
+function openConvModal(tool) {
+  convCurrentTool = tool;
+  convCurrentFile = null;
+  convCurrentFiles = [];
+  convDownloadUrl = null;
+
+  document.getElementById('convIcon').textContent = tool.icon;
+  document.getElementById('convTitle').textContent = tool.name;
+  document.getElementById('convSub').textContent = tool.desc + ' — upload your file below to get started.';
+
+  // If server-required, show notice immediately and disable convert button
+  const isServerTool = tool.browserOk === false;
+  const serverNotice = document.getElementById('convServerNotice');
+  if (isServerTool) {
+    const reason = tool.serverReason || 'This tool requires server-side processing and cannot run in the browser.';
+    document.getElementById('convServerMsg').textContent = reason;
+    serverNotice.classList.add('show');
+    document.getElementById('convBtn').disabled = true;
+    document.getElementById('convBtn').textContent = '⚡ Requires Server';
+  } else {
+    serverNotice.classList.remove('show');
+    document.getElementById('convBtn').disabled = false;
+    document.getElementById('convBtn').textContent = '▶ Convert Now';
+  }
+
+  const isMulti = !!tool.multiFile;
+  const acceptStr = tool.inputs.map(f => '.' + f).join(',');
+  const fileInput = document.getElementById('convFileInput');
+  fileInput.accept = acceptStr;
+  fileInput.multiple = isMulti;
+  document.getElementById('convUpFormats').innerHTML = tool.inputs.map(f => `<span class="conv-fmt-tag">.${f.toUpperCase()}</span>`).join('');
+
+  const sel = document.getElementById('convOutSelect');
+  sel.innerHTML = tool.outputs.map(o => `<option value="${o}">.${o.toUpperCase()}</option>`).join('');
+
+  // Show/hide output selector
+  document.getElementById('convOutWrap').style.display = isServerTool ? 'none' : '';
+
+  // Inject extra options
+  const extraEl = document.getElementById('convExtraOpts');
+  extraEl.style.display = 'none';
+  extraEl.innerHTML = '';
+  if (!isServerTool) {
+    const tn = tool.name.toLowerCase();
+    if (tn.includes('rotate image')) {
+      extraEl.style.display = '';
+      extraEl.innerHTML = `<label style="color:#94a3b8;font-size:12px;display:block;margin-bottom:6px;">Rotation Angle</label>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          ${['90°','180°','270°'].map(d=>`<label style="cursor:pointer;display:flex;align-items:center;gap:4px;color:#e2e8f0;font-size:13px;">
+            <input type="radio" name="rotDeg" value="${d.replace('°','')}" ${d==='90°'?'checked':''}> ${d}
+          </label>`).join('')}
+        </div>`;
+    } else if (tn.includes('flip image')) {
+      extraEl.style.display = '';
+      extraEl.innerHTML = `<label style="color:#94a3b8;font-size:12px;display:block;margin-bottom:6px;">Flip Direction</label>
+        <div style="display:flex;gap:8px;">
+          <label style="cursor:pointer;display:flex;align-items:center;gap:4px;color:#e2e8f0;font-size:13px;"><input type="radio" name="flipDir" value="horizontal" checked> ↔ Horizontal</label>
+          <label style="cursor:pointer;display:flex;align-items:center;gap:4px;color:#e2e8f0;font-size:13px;"><input type="radio" name="flipDir" value="vertical"> ↕ Vertical</label>
+        </div>`;
+    } else if (tn.includes('crop image')) {
+      extraEl.style.display = '';
+      extraEl.innerHTML = `<label style="color:#94a3b8;font-size:12px;display:block;margin-bottom:6px;">Crop Mode</label>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <label style="cursor:pointer;display:flex;align-items:center;gap:4px;color:#e2e8f0;font-size:13px;"><input type="radio" name="cropMode" value="center" checked> Center Square</label>
+          <label style="cursor:pointer;display:flex;align-items:center;gap:4px;color:#e2e8f0;font-size:13px;"><input type="radio" name="cropMode" value="custom"> Custom</label>
+        </div>
+        <div id="cropCustomFields" style="display:none;margin-top:10px;display:none;">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            ${['X (px)','Y (px)','Width (px)','Height (px)'].map((l,i)=>`<div>
+              <label style="color:#94a3b8;font-size:11px;">${l}</label>
+              <input type="number" id="cropVal${i}" min="0" value="${[0,0,0,0][i]}" style="width:100%;background:#1e293b;border:1px solid #334155;border-radius:6px;padding:5px 8px;color:#e2e8f0;font-size:13px;margin-top:3px;">
+            </div>`).join('')}
+          </div>
+        </div>`;
+      // Watch radio changes
+      setTimeout(() => {
+        extraEl.querySelectorAll('input[name="cropMode"]').forEach(r => {
+          r.addEventListener('change', () => {
+            document.getElementById('cropCustomFields').style.display = r.value === 'custom' ? '' : 'none';
+          });
+        });
+      }, 50);
+    } else if (tn.includes('protect pdf')) {
+      extraEl.style.display = '';
+      extraEl.innerHTML = `<label style="color:#94a3b8;font-size:12px;display:block;margin-bottom:6px;">🔒 Password</label>
+        <input type="password" id="pdfPassword" placeholder="Enter password to protect PDF" style="width:100%;box-sizing:border-box;background:#1e293b;border:1px solid #334155;border-radius:8px;padding:8px 12px;color:#e2e8f0;font-size:13px;">
+        <p style="color:#64748b;font-size:11px;margin:6px 0 0;">Note: This sets a user (open) password using AES-128 encryption.</p>`;
+    } else if (tn.includes('pdf split')) {
+      extraEl.style.display = '';
+      extraEl.innerHTML = `<label style="color:#94a3b8;font-size:12px;display:block;margin-bottom:6px;">Page Range to Extract</label>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <input type="number" id="splitFrom" min="1" value="1" style="width:80px;background:#1e293b;border:1px solid #334155;border-radius:6px;padding:5px 8px;color:#e2e8f0;font-size:13px;"> 
+          <span style="color:#64748b;">to</span>
+          <input type="number" id="splitTo" min="1" value="1" style="width:80px;background:#1e293b;border:1px solid #334155;border-radius:6px;padding:5px 8px;color:#e2e8f0;font-size:13px;">
+          <span style="color:#64748b;font-size:12px;">(page numbers)</span>
+        </div>`;
+    } else if (tn.includes('gif maker')) {
+      extraEl.style.display = '';
+      extraEl.innerHTML = `<label style="color:#94a3b8;font-size:12px;display:block;margin-bottom:6px;">GIF Settings</label>
+        <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;">
+          <div><label style="color:#64748b;font-size:11px;">Frame Delay (ms)</label>
+            <input type="number" id="gifDelay" min="50" max="5000" step="50" value="300" style="width:90px;background:#1e293b;border:1px solid #334155;border-radius:6px;padding:5px 8px;color:#e2e8f0;font-size:13px;display:block;margin-top:3px;">
+          </div>
+          <div><label style="color:#64748b;font-size:11px;">Width (px)</label>
+            <input type="number" id="gifWidth" min="64" max="1200" step="16" value="400" style="width:90px;background:#1e293b;border:1px solid #334155;border-radius:6px;padding:5px 8px;color:#e2e8f0;font-size:13px;display:block;margin-top:3px;">
+          </div>
+        </div>
+        <p style="color:#64748b;font-size:11px;margin:8px 0 0;">Select multiple images above. They'll be combined into one animated GIF in order.</p>`;
+    } else if (tn.includes('archive')) {
+      extraEl.style.display = '';
+      extraEl.innerHTML = `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
+        <label style="cursor:pointer;display:flex;align-items:center;gap:4px;color:#e2e8f0;font-size:13px;"><input type="radio" name="archiveMode" value="create" checked> 📦 Create ZIP from files</label>
+        <label style="cursor:pointer;display:flex;align-items:center;gap:4px;color:#e2e8f0;font-size:13px;"><input type="radio" name="archiveMode" value="extract"> 📂 Extract existing ZIP</label>
+      </div>
+      <p style="color:#64748b;font-size:11px;margin:4px 0 0;">Create: select multiple files → download as ZIP. Extract: upload a .zip file → download its contents.</p>`;
+    }
+  }
+
+  document.getElementById('convFileChosen').classList.remove('show');
+  document.getElementById('convUploadZone').style.display = '';
+  document.getElementById('convProgress').classList.remove('show');
+  document.getElementById('convResult').classList.remove('show');
+  document.getElementById('convError').classList.remove('show');
+  document.getElementById('convProgressFill').style.width = '0%';
+  fileInput.value = '';
+
+  // Update drop zone text
+  const upTitle = document.querySelector('#convUploadZone .conv-up-title');
+  const upHint = document.querySelector('#convUploadZone .conv-up-hint');
+  if (isMulti) {
+    upTitle.textContent = 'Drop your files here';
+    upHint.textContent = 'or click to browse — select multiple files';
+  } else {
+    upTitle.textContent = 'Drop your file here';
+    upHint.textContent = 'or click to browse';
+  }
+
+  document.getElementById('convOverlay').classList.add('open');
+}
+
+function closeConvModal() {
+  document.getElementById('convOverlay').classList.remove('open');
+  if (convDownloadUrl) URL.revokeObjectURL(convDownloadUrl);
+  convDownloadUrl = null;
+}
+
+document.getElementById('convModalClose').addEventListener('click', closeConvModal);
+document.getElementById('convOverlay').addEventListener('click', e => {
+  if (e.target === document.getElementById('convOverlay')) closeConvModal();
+});
+
+// File input
+document.getElementById('convFileInput').addEventListener('change', e => {
+  const files = Array.from(e.target.files);
+  if (!files.length) return;
+  if (files.length > 1) {
+    convCurrentFiles = files;
+    convCurrentFile = files[0];
+    setConvFile(files[0], files.length);
+  } else {
+    convCurrentFiles = [files[0]];
+    setConvFile(files[0]);
+  }
+});
+document.getElementById('convFcRemove').addEventListener('click', () => {
+  convCurrentFile = null;
+  convCurrentFiles = [];
+  document.getElementById('convFileChosen').classList.remove('show');
+  document.getElementById('convUploadZone').style.display = '';
+  document.getElementById('convFileInput').value = '';
+  document.getElementById('convResult').classList.remove('show');
+  document.getElementById('convError').classList.remove('show');
+  document.getElementById('convProgress').classList.remove('show');
+});
+
+const convZone = document.getElementById('convUploadZone');
+convZone.addEventListener('dragover', e => { e.preventDefault(); convZone.classList.add('drag-over'); });
+convZone.addEventListener('dragleave', () => convZone.classList.remove('drag-over'));
+convZone.addEventListener('drop', e => {
+  e.preventDefault(); convZone.classList.remove('drag-over');
+  const files = Array.from(e.dataTransfer.files);
+  if (!files.length) return;
+  if (files.length > 1) {
+    convCurrentFiles = files;
+    convCurrentFile = files[0];
+    setConvFile(files[0], files.length);
+  } else {
+    convCurrentFiles = [files[0]];
+    setConvFile(files[0]);
+  }
+});
+
+function setConvFile(f, count) {
+  convCurrentFile = f;
+  document.getElementById('convFcName').textContent = count > 1 ? `${count} files selected (first: ${f.name})` : f.name;
+  document.getElementById('convFcSize').textContent = formatConvSize(f.size);
+  document.getElementById('convFcIcon').textContent = count > 1 ? '📁' : getConvFileIcon(f.name);
+  document.getElementById('convFileChosen').classList.add('show');
+  document.getElementById('convUploadZone').style.display = 'none';
+  document.getElementById('convResult').classList.remove('show');
+  document.getElementById('convError').classList.remove('show');
+  document.getElementById('convProgress').classList.remove('show');
+}
+
+function formatConvSize(bytes) {
+  if (bytes < 1024) return bytes + ' B';
+  if (bytes < 1048576) return (bytes / 1024).toFixed(1) + ' KB';
+  return (bytes / 1048576).toFixed(1) + ' MB';
+}
+
+function getConvFileIcon(name) {
+  const ext = name.split('.').pop().toLowerCase();
+  const map = { mp4:'🎬',mov:'🎬',avi:'🎬',mkv:'🎬',webm:'🎬',mp3:'🎵',wav:'🎵',ogg:'🎵',flac:'🎵',jpg:'🖼️',jpeg:'🖼️',png:'🖼️',webp:'🖼️',gif:'🎞️',svg:'✏️',heic:'📱',heif:'📱',pdf:'📄',docx:'📝',doc:'📝',epub:'📚',csv:'📊',json:'📋',html:'🌐',zip:'📦',rar:'📦' };
+  return map[ext] || '📁';
+}
+
+//  CONVERT BUTTON
+document.getElementById('convBtn').addEventListener('click', async () => {
+  // Block server-required tools
+  if (convCurrentTool && convCurrentTool.browserOk === false) return;
+
+  const tn = convCurrentTool ? convCurrentTool.name.toLowerCase() : '';
+  const isGifMaker = tn.includes('gif maker');
+  const isArchive = tn.includes('archive');
+
+  // Multi-file tools use convCurrentFiles
+  if (isGifMaker || isArchive) {
+    if (!convCurrentFiles.length) { showConvError('Please upload file(s) first.'); return; }
+  } else {
+    if (!convCurrentFile) { showConvError('Please upload a file first.'); return; }
+  }
+
+  const outFmt = document.getElementById('convOutSelect').value;
+
+  if (!isGifMaker && !isArchive) {
+    const inputExt = convCurrentFile.name.split('.').pop().toLowerCase();
+    const validInputs = convCurrentTool.inputs;
+    if (!validInputs.includes(inputExt)) {
+      showConvError(`This tool accepts: ${validInputs.map(i => '.' + i.toUpperCase()).join(', ')}. You uploaded a .${inputExt.toUpperCase()} file.`);
+      return;
+    }
+  }
+
+  // Collect extra options
+  const extraOpts = {};
+  if (tn.includes('rotate image')) {
+    const r = document.querySelector('input[name="rotDeg"]:checked');
+    extraOpts.degrees = r ? parseInt(r.value) : 90;
+  }
+  if (tn.includes('flip image')) {
+    const r = document.querySelector('input[name="flipDir"]:checked');
+    extraOpts.direction = r ? r.value : 'horizontal';
+  }
+  if (tn.includes('crop image')) {
+    const r = document.querySelector('input[name="cropMode"]:checked');
+    extraOpts.cropMode = r ? r.value : 'center';
+    if (extraOpts.cropMode === 'custom') {
+      extraOpts.cropX = parseInt(document.getElementById('cropVal0').value) || 0;
+      extraOpts.cropY = parseInt(document.getElementById('cropVal1').value) || 0;
+      extraOpts.cropW = parseInt(document.getElementById('cropVal2').value) || 0;
+      extraOpts.cropH = parseInt(document.getElementById('cropVal3').value) || 0;
+    }
+  }
+  if (tn.includes('protect pdf')) {
+    extraOpts.password = document.getElementById('pdfPassword').value;
+    if (!extraOpts.password) { showConvError('Please enter a password to protect the PDF.'); return; }
+  }
+  if (tn.includes('pdf split')) {
+    extraOpts.fromPage = parseInt(document.getElementById('splitFrom').value) || 1;
+    extraOpts.toPage = parseInt(document.getElementById('splitTo').value) || 1;
+  }
+  if (tn.includes('gif maker')) {
+    extraOpts.delay = parseInt(document.getElementById('gifDelay').value) || 300;
+    extraOpts.width = parseInt(document.getElementById('gifWidth').value) || 400;
+    extraOpts.files = convCurrentFiles;
+  }
+  if (tn.includes('archive')) {
+    const r = document.querySelector('input[name="archiveMode"]:checked');
+    extraOpts.archiveMode = r ? r.value : 'create';
+    extraOpts.files = convCurrentFiles;
+  }
+
+  document.getElementById('convError').classList.remove('show');
+  document.getElementById('convResult').classList.remove('show');
+  document.getElementById('convProgress').classList.add('show');
+  document.getElementById('convBtn').disabled = true;
+  document.getElementById('convBtn').textContent = 'Converting...';
+
+  let progress = 0;
+  const fill = document.getElementById('convProgressFill');
+  const label = document.getElementById('convProgressLabel');
+  const stages = ['Reading file…','Processing…','Encoding output…','Finalizing…'];
+  let si = 0;
+  const interval = setInterval(() => {
+    progress += Math.random() * 18 + 5;
+    if (progress > 95) progress = 95;
+    fill.style.width = progress + '%';
+    if (progress > 25 && si === 0) { si=1; label.textContent = stages[1]; }
+    if (progress > 55 && si === 1) { si=2; label.textContent = stages[2]; }
+    if (progress > 80 && si === 2) { si=3; label.textContent = stages[3]; }
+  }, 250);
+
+  try {
+    const blob = await convConvertFile(convCurrentFile, outFmt, convCurrentTool, extraOpts);
+    clearInterval(interval);
+    fill.style.width = '100%';
+    label.textContent = 'Done!';
+
+    if (convDownloadUrl) URL.revokeObjectURL(convDownloadUrl);
+    convDownloadUrl = URL.createObjectURL(blob);
+    const isGifMaker = tn.includes('gif maker');
+    const isArchive = tn.includes('archive');
+    const baseName = (isGifMaker || isArchive) ? 'output' : convCurrentFile.name.replace(/\.[^.]+$/, '');
+    const dlBtn = document.getElementById('convDlBtn');
+    dlBtn.href = convDownloadUrl;
+    dlBtn.download = isGifMaker ? 'animated.gif' : isArchive ? 'archive.zip' : `${baseName}_converted.${outFmt}`;
+    const inputDesc = (isGifMaker || isArchive) ? `${convCurrentFiles.length} files` : convCurrentFile.name;
+    document.getElementById('convResSub').textContent = `${inputDesc} → ${dlBtn.download} (${formatConvSize(blob.size)})`;
+    document.getElementById('convResult').classList.add('show');
+    document.getElementById('convBtn').textContent = '▶ Convert Again';
+    document.getElementById('convBtn').disabled = false;
+  } catch (err) {
+    clearInterval(interval);
+    document.getElementById('convProgress').classList.remove('show');
+    showConvError(err.message);
+    document.getElementById('convBtn').disabled = false;
+    document.getElementById('convBtn').textContent = '▶ Convert Now';
+  }
+});
+
+// =====================================================================
+// CONVERSION ENGINE (browser-only tools)
+// =====================================================================
+
+let pdfLibLoaded = false, pdfjsLoaded = false, heic2anyLoaded = false;
+
+async function loadScript(src) {
+  return new Promise((res, rej) => {
+    if (document.querySelector(`script[src="${src}"]`)) return res();
+    const s = document.createElement('script');
+    s.src = src; s.onload = res; s.onerror = () => rej(new Error('Failed to load library: ' + src));
+    document.head.appendChild(s);
+  });
+}
+
+async function ensurePdfLib() {
+  if (pdfLibLoaded) return;
+  await loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js');
+  pdfLibLoaded = true;
+}
+
+async function ensurePdfJs() {
+  if (pdfjsLoaded) return;
+  await loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js');
+  window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  pdfjsLoaded = true;
+}
+
+async function ensureHeic2any() {
+  if (heic2anyLoaded) return;
+  await loadScript('https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js');
+  heic2anyLoaded = true;
+}
+
+// ─── MAIN ROUTER ──────────────────────────────────────────────
+async function convConvertFile(file, outFmt, tool, extraOpts = {}) {
+  const inputExt = file ? file.name.split('.').pop().toLowerCase() : '';
+  const toolName = tool.name.toLowerCase();
+
+  // GIF Maker (multi-file)
+  if (toolName.includes('gif maker')) return await convMakeGif(extraOpts);
+
+  // Archive (multi-file)
+  if (toolName.includes('archive')) return await convArchive(extraOpts);
+
+  // HEIC/HEIF → any image or PDF
+  if (['heic','heif'].includes(inputExt)) {
+    if (outFmt === 'pdf') {
+      const jpgBlob = await convHeicConvert(file, 'jpg');
+      return await convImageToPdf(jpgBlob, file.name.replace(/\.[^.]+$/, '') + '.jpg');
+    }
+    return await convHeicConvert(file, outFmt);
+  }
+
+  // SVG → raster
+  if (inputExt === 'svg') {
+    if (['png','jpg','jpeg'].includes(outFmt)) return await convSvgToRaster(file, outFmt);
+    throw new Error('SVG Converter supports output: PNG, JPG.');
+  }
+
+  // ── Tool-name-specific checks FIRST (before generic image catch-all) ──
+
+  // Rotate Image
+  if (toolName.includes('rotate')) {
+    return await convRotateImage(file, outFmt || inputExt, extraOpts.degrees || 90);
+  }
+
+  // Flip Image
+  if (toolName.includes('flip')) {
+    return await convFlipImage(file, outFmt || inputExt, extraOpts.direction || 'horizontal');
+  }
+
+  // Crop Image
+  if (toolName.includes('crop image')) {
+    if (extraOpts.cropMode === 'custom' && extraOpts.cropW > 0 && extraOpts.cropH > 0) {
+      return await convCropImageCustom(file, outFmt || inputExt, extraOpts.cropX, extraOpts.cropY, extraOpts.cropW, extraOpts.cropH);
+    }
+    return await convCropImage(file, outFmt || inputExt);
+  }
+
+  // Image Enlarge
+  if (toolName.includes('enlarge')) {
+    return await convEnlargeImage(file, outFmt || 'png');
+  }
+
+  // Protect PDF
+  if (toolName.includes('protect pdf')) {
+    return await convProtectPdf(file, extraOpts.password);
+  }
+
+  // ── Generic image conversions (after tool-specific checks) ──
+  // gif added: browsers can load GIF via <img> tag onto canvas
+  const stdImgIn  = ['jpg','jpeg','png','webp','bmp','gif'];
+  const stdImgOut = ['jpg','jpeg','png','webp'];
+
+  // PNG Compressor — explicit lower quality
+  if (toolName.includes('png compressor') && inputExt === 'png') {
+    return await convImageConvert(file, 'png', 0.75);
+  }
+
+  // Standard image → image
+  if (stdImgIn.includes(inputExt) && stdImgOut.includes(outFmt)) {
+    const quality = toolName.includes('compress') || toolName.includes('compressor') ? 0.60 : 0.92;
+    return await convImageConvert(file, outFmt, quality);
+  }
+
+  // Image → PDF
+  if (stdImgIn.includes(inputExt) && outFmt === 'pdf') {
+    return await convImageToPdf(file, file.name);
+  }
+
+  // PDF tools
+  if (inputExt === 'pdf') {
+    if (outFmt === 'pdf' && toolName.includes('merge')) return await convPdfMerge(file);
+    if (outFmt === 'pdf' && toolName.includes('split')) return await convPdfSplit(file, extraOpts.fromPage, extraOpts.toPage);
+    if (outFmt === 'pdf' && toolName.includes('compress')) return await convPdfCompress(file);
+    if (outFmt === 'pdf' && toolName.includes('crop')) return await convPdfCrop(file);
+    if (['jpg','jpeg','png'].includes(outFmt)) return await convPdfToImage(file, outFmt);
+    // PDF Converter generic
+    if (['jpg','png'].includes(outFmt)) return await convPdfToImage(file, outFmt);
+  }
+
+  // Data conversions
+  if (inputExt === 'csv' && outFmt === 'json') return await convCsvToJson(file);
+  if (inputExt === 'json' && outFmt === 'csv') return await convJsonToCsv(file);
+
+  // HTML → PDF (browser print dialog)
+  if (inputExt === 'html' && outFmt === 'pdf') return await convHtmlToPdf(file);
+
+  // Fallback error
+  throw new Error(`Conversion from .${inputExt.toUpperCase()} to .${outFmt.toUpperCase()} is not supported in the browser.`);
+}
+
+// ─── IMAGE: Standard canvas convert ──────────────────────────
+async function convImageConvert(file, outFmt, quality = 0.92) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file instanceof Blob ? file : file);
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = img.naturalWidth;
+      canvas.height = img.naturalHeight;
+      const ctx = canvas.getContext('2d');
+      if (['jpg','jpeg'].includes(outFmt)) {
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+      }
+      ctx.drawImage(img, 0, 0);
+      URL.revokeObjectURL(url);
+      const mime = outFmt === 'png' ? 'image/png' : outFmt === 'webp' ? 'image/webp' : 'image/jpeg';
+      canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('Canvas conversion failed')), mime, quality);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Could not load image. Ensure the file is a valid image.')); };
+    img.src = url;
+  });
+}
+
+// ─── IMAGE: Rotate ────────────────────────────────────────────
+async function convRotateImage(file, outFmt, degrees) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      const rad = (degrees * Math.PI) / 180;
+      if (degrees === 90 || degrees === 270) {
+        canvas.width = img.naturalHeight;
+        canvas.height = img.naturalWidth;
+      } else {
+        canvas.width = img.naturalWidth;
+        canvas.height = img.naturalHeight;
+      }
+      const ctx = canvas.getContext('2d');
+      ctx.translate(canvas.width / 2, canvas.height / 2);
+      ctx.rotate(rad);
+      ctx.drawImage(img, -img.naturalWidth / 2, -img.naturalHeight / 2);
+      URL.revokeObjectURL(url);
+      const mime = ['jpg','jpeg'].includes(outFmt) ? 'image/jpeg' : outFmt === 'webp' ? 'image/webp' : 'image/png';
+      canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('Rotate failed')), mime, 0.92);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Could not load image.')); };
+    img.src = url;
+  });
+}
+
+// ─── IMAGE: Flip ──────────────────────────────────────────────
+async function convFlipImage(file, outFmt, direction) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = img.naturalWidth;
+      canvas.height = img.naturalHeight;
+      const ctx = canvas.getContext('2d');
+      if (direction === 'horizontal') {
+        ctx.translate(canvas.width, 0);
+        ctx.scale(-1, 1);
+      } else {
+        ctx.translate(0, canvas.height);
+        ctx.scale(1, -1);
+      }
+      ctx.drawImage(img, 0, 0);
+      URL.revokeObjectURL(url);
+      const mime = ['jpg','jpeg'].includes(outFmt) ? 'image/jpeg' : outFmt === 'webp' ? 'image/webp' : 'image/png';
+      canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('Flip failed')), mime, 0.92);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Could not load image.')); };
+    img.src = url;
+  });
+}
+
+// ─── IMAGE: Crop (center square) ─────────────────────────────
+async function convCropImage(file, outFmt) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      const size = Math.min(img.naturalWidth, img.naturalHeight);
+      const sx = (img.naturalWidth - size) / 2;
+      const sy = (img.naturalHeight - size) / 2;
+      const canvas = document.createElement('canvas');
+      canvas.width = size; canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, sx, sy, size, size, 0, 0, size, size);
+      URL.revokeObjectURL(url);
+      const mime = ['jpg','jpeg'].includes(outFmt) ? 'image/jpeg' : outFmt === 'webp' ? 'image/webp' : 'image/png';
+      canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('Crop failed')), mime, 0.92);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Could not load image.')); };
+    img.src = url;
+  });
+}
+
+// ─── IMAGE: Enlarge (2x) ─────────────────────────────────────
+async function convEnlargeImage(file, outFmt) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = img.naturalWidth * 2;
+      canvas.height = img.naturalHeight * 2;
+      const ctx = canvas.getContext('2d');
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(url);
+      const mime = ['jpg','jpeg'].includes(outFmt) ? 'image/jpeg' : outFmt === 'webp' ? 'image/webp' : 'image/png';
+      canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('Enlarge failed')), mime, 0.95);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Could not load image.')); };
+    img.src = url;
+  });
+}
+
+// ─── IMAGE: SVG → Raster ─────────────────────────────────────
+async function convSvgToRaster(file, outFmt) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const svgBlob = new Blob([e.target.result], { type: 'image/svg+xml' });
+      const url = URL.createObjectURL(svgBlob);
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = img.naturalWidth || 800;
+        canvas.height = img.naturalHeight || 600;
+        const ctx = canvas.getContext('2d');
+        if (['jpg','jpeg'].includes(outFmt)) {
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+        }
+        ctx.drawImage(img, 0, 0);
+        URL.revokeObjectURL(url);
+        const mime = outFmt === 'png' ? 'image/png' : outFmt === 'webp' ? 'image/webp' : 'image/jpeg';
+        canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('SVG render failed')), mime, 0.92);
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Could not render SVG. Ensure the file is a valid SVG.')); };
+      img.src = url;
+    };
+    reader.onerror = () => reject(new Error('Could not read SVG file.'));
+    reader.readAsText(file);
+  });
+}
+
+// ─── IMAGE: HEIC → JPG/PNG ───────────────────────────────────
+async function convHeicConvert(file, outFmt) {
+  await ensureHeic2any();
+  const targetType = outFmt === 'png' ? 'image/png' : 'image/jpeg';
+  try {
+    const resultBlob = await window.heic2any({ blob: file, toType: targetType, quality: 0.92 });
+    return Array.isArray(resultBlob) ? resultBlob[0] : resultBlob;
+  } catch (e) {
+    throw new Error('Could not convert HEIC file. Ensure the file is a valid HEIC/HEIF image.');
+  }
+}
+
+// ─── IMAGE → PDF ─────────────────────────────────────────────
+async function convImageToPdf(fileOrBlob, fileName) {
+  await ensurePdfLib();
+  const { PDFDocument } = window.PDFLib;
+  const pdfDoc = await PDFDocument.create();
+  const imgBytes = await (fileOrBlob instanceof File ? fileOrBlob.arrayBuffer() : fileOrBlob.arrayBuffer());
+  const ext = (fileName || 'file.jpg').split('.').pop().toLowerCase();
+
+  let pdfImage;
+  if (ext === 'png') {
+    pdfImage = await pdfDoc.embedPng(imgBytes);
+  } else {
+    // For non-JPG formats, convert to JPEG first via canvas
+    let jpgBytes;
+    if (['jpg','jpeg'].includes(ext)) {
+      jpgBytes = imgBytes;
+    } else {
+      const blob = fileOrBlob instanceof File ? fileOrBlob : new File([fileOrBlob], fileName || 'img.jpg');
+      const jpgBlob = await convImageConvert(blob, 'jpg', 0.92);
+      jpgBytes = await jpgBlob.arrayBuffer();
+    }
+    pdfImage = await pdfDoc.embedJpg(jpgBytes);
+  }
+
+  // A4 page with image scaled to fit
+  const a4w = 595, a4h = 842;
+  const scale = Math.min(a4w / pdfImage.width, a4h / pdfImage.height, 1);
+  const w = pdfImage.width * scale, h = pdfImage.height * scale;
+  const page = pdfDoc.addPage([a4w, a4h]);
+  page.drawImage(pdfImage, { x: (a4w - w) / 2, y: (a4h - h) / 2, width: w, height: h });
+  const pdfBytes = await pdfDoc.save();
+  return new Blob([pdfBytes], { type: 'application/pdf' });
+}
+
+// ─── PDF → Image (first page) ────────────────────────────────
+async function convPdfToImage(file, outFmt) {
+  await ensurePdfJs();
+  const arrayBuffer = await file.arrayBuffer();
+  let pdf;
+  try {
+    pdf = await window.pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+  } catch (e) {
+    throw new Error('Could not read PDF. Ensure the file is a valid, unencrypted PDF.');
+  }
+  const page = await pdf.getPage(1);
+  const viewport = page.getViewport({ scale: 2.0 });
+  const canvas = document.createElement('canvas');
+  canvas.width = viewport.width;
+  canvas.height = viewport.height;
+  const ctx = canvas.getContext('2d');
+  await page.render({ canvasContext: ctx, viewport }).promise;
+  return new Promise((resolve, reject) => {
+    const mime = outFmt === 'png' ? 'image/png' : 'image/jpeg';
+    canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('PDF render to image failed')), mime, 0.92);
+  });
+}
+
+// ─── PDF: Merge (single-file demo — copies all pages) ────────
+async function convPdfMerge(file) {
+  await ensurePdfLib();
+  const { PDFDocument } = window.PDFLib;
+  let srcDoc;
+  try { srcDoc = await PDFDocument.load(await file.arrayBuffer()); }
+  catch (e) { throw new Error('Could not read PDF. Ensure it is a valid, unencrypted PDF.'); }
+  const merged = await PDFDocument.create();
+  const pages = await merged.copyPages(srcDoc, srcDoc.getPageIndices());
+  pages.forEach(p => merged.addPage(p));
+  return new Blob([await merged.save()], { type: 'application/pdf' });
+}
+
+// ─── PDF: Split (extracts page range) ────────────────────────
+async function convPdfSplit(file, fromPage = 1, toPage = 1) {
+  await ensurePdfLib();
+  const { PDFDocument } = window.PDFLib;
+  let srcDoc;
+  try { srcDoc = await PDFDocument.load(await file.arrayBuffer()); }
+  catch (e) { throw new Error('Could not read PDF. Ensure it is a valid, unencrypted PDF.'); }
+  const total = srcDoc.getPageCount();
+  const from = Math.max(1, Math.min(fromPage, total)) - 1;
+  const to = Math.max(from + 1, Math.min(toPage, total)) - 1;
+  const indices = [];
+  for (let i = from; i <= to; i++) indices.push(i);
+  const newDoc = await PDFDocument.create();
+  const pages = await newDoc.copyPages(srcDoc, indices);
+  pages.forEach(p => newDoc.addPage(p));
+  return new Blob([await newDoc.save()], { type: 'application/pdf' });
+}
+
+// ─── PDF: Compress ────────────────────────────────────────────
+async function convPdfCompress(file) {
+  await ensurePdfLib();
+  const { PDFDocument } = window.PDFLib;
+  let pdfDoc;
+  try { pdfDoc = await PDFDocument.load(await file.arrayBuffer(), { updateMetadata: false }); }
+  catch (e) { throw new Error('Could not read PDF. Ensure it is a valid, unencrypted PDF.'); }
+  const pdfBytes = await pdfDoc.save({ useObjectStreams: true });
+  const result = new Blob([pdfBytes], { type: 'application/pdf' });
+  if (result.size >= file.size) {
+    // Return original if we couldn't compress further
+    return new Blob([await file.arrayBuffer()], { type: 'application/pdf' });
+  }
+  return result;
+}
+
+// ─── PDF: Crop (5% margin inset) ─────────────────────────────
+async function convPdfCrop(file) {
+  await ensurePdfLib();
+  const { PDFDocument } = window.PDFLib;
+  let pdfDoc;
+  try { pdfDoc = await PDFDocument.load(await file.arrayBuffer()); }
+  catch (e) { throw new Error('Could not read PDF. Ensure it is a valid, unencrypted PDF.'); }
+  pdfDoc.getPages().forEach(page => {
+    const { width, height } = page.getSize();
+    page.setCropBox(width * 0.05, height * 0.05, width * 0.9, height * 0.9);
+  });
+  return new Blob([await pdfDoc.save()], { type: 'application/pdf' });
+}
+
+// ─── HTML → PDF (print dialog) ───────────────────────────────
+async function convHtmlToPdf(file) {
+  const html = await file.text();
+  // Open in a new window and trigger print-to-PDF
+  const win = window.open('', '_blank', 'width=800,height=600');
+  if (!win) throw new Error('Popup blocked. Please allow popups for this site, then try again.');
+  win.document.write(html);
+  win.document.close();
+  await new Promise(r => setTimeout(r, 800));
+  win.print();
+  // Return the HTML as a blob since we can't capture the print output
+  // User will save via the print dialog
+  const htmlBlob = new Blob([html], { type: 'text/html' });
+  // Signal success but let user know to save from print dialog
+  return htmlBlob;
+}
+
+// ─── CSV → JSON ───────────────────────────────────────────────
+async function convCsvToJson(file) {
+  const text = await file.text();
+  const lines = text.trim().split(/\r?\n/);
+  if (lines.length < 2) throw new Error('CSV file must have a header row and at least one data row.');
+  const headers = parseCsvLine(lines[0]);
+  const rows = lines.slice(1).filter(l => l.trim()).map(line => {
+    const vals = parseCsvLine(line);
+    const obj = {};
+    headers.forEach((h, i) => obj[h] = vals[i] !== undefined ? vals[i] : '');
+    return obj;
+  });
+  return new Blob([JSON.stringify(rows, null, 2)], { type: 'application/json' });
+}
+
+function parseCsvLine(line) {
+  const result = [];
+  let cur = '', inQuotes = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (ch === '"') {
+      if (inQuotes && line[i+1] === '"') { cur += '"'; i++; }
+      else inQuotes = !inQuotes;
+    } else if (ch === ',' && !inQuotes) {
+      result.push(cur.trim()); cur = '';
+    } else { cur += ch; }
+  }
+  result.push(cur.trim());
+  return result;
+}
+
+// ─── JSON → CSV ───────────────────────────────────────────────
+async function convJsonToCsv(file) {
+  let data;
+  try { data = JSON.parse(await file.text()); }
+  catch (e) { throw new Error('Invalid JSON file. Ensure the file contains valid JSON.'); }
+  if (!Array.isArray(data) || !data.length) throw new Error('JSON must be an array of objects, e.g. [{…},{…}].');
+  const headers = Object.keys(data[0]);
+  const escape = v => {
+    const s = String(v ?? '');
+    return s.includes(',') || s.includes('"') || s.includes('\n') ? `"${s.replace(/"/g,'""')}"` : s;
+  };
+  const rows = [headers.map(escape).join(','), ...data.map(row => headers.map(h => escape(row[h])).join(','))];
+  return new Blob([rows.join('\n')], { type: 'text/csv' });
+}
+
+// ─── IMAGE: Custom Crop ───────────────────────────────────────
+async function convCropImageCustom(file, outFmt, x, y, w, h) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      const sx = Math.min(x, img.naturalWidth - 1);
+      const sy = Math.min(y, img.naturalHeight - 1);
+      const sw = Math.min(w, img.naturalWidth - sx);
+      const sh = Math.min(h, img.naturalHeight - sy);
+      if (sw <= 0 || sh <= 0) { URL.revokeObjectURL(url); reject(new Error('Crop area is outside the image bounds. Please check X, Y, Width, Height values.')); return; }
+      const canvas = document.createElement('canvas');
+      canvas.width = sw; canvas.height = sh;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
+      URL.revokeObjectURL(url);
+      const mime = ['jpg','jpeg'].includes(outFmt) ? 'image/jpeg' : outFmt === 'webp' ? 'image/webp' : 'image/png';
+      canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('Crop failed')), mime, 0.92);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Could not load image.')); };
+    img.src = url;
+  });
+}
+
+// ─── PDF: Protect (password) ──────────────────────────────────
+async function convProtectPdf(file, password) {
+  await ensurePdfLib();
+  const { PDFDocument } = window.PDFLib;
+  let pdfDoc;
+  try { pdfDoc = await PDFDocument.load(await file.arrayBuffer()); }
+  catch (e) { throw new Error('Could not read PDF. Ensure it is a valid, unencrypted PDF.'); }
+  // pdf-lib supports encryption via save options
+  const pdfBytes = await pdfDoc.save({
+    userPassword: password,
+    ownerPassword: password + '_owner',
+    permissions: {
+      printing: 'highResolution',
+      modifying: false,
+      copying: false,
+      annotating: false,
+      fillingForms: false,
+      contentAccessibility: true,
+      documentAssembly: false,
+    },
+    encryptionAlgorithm: 'aes128',
+  });
+  return new Blob([pdfBytes], { type: 'application/pdf' });
+}
+
+// ─── GIF Maker (from images using gif.js) ─────────────────────
+let gifJsLoaded = false;
+async function ensureGifJs() {
+  if (gifJsLoaded) return;
+  await loadScript('https://cdnjs.cloudflare.com/ajax/libs/gif.js/0.2.0/gif.js');
+  gifJsLoaded = true;
+}
+
+async function convMakeGif(opts) {
+  const files = opts.files || [];
+  if (!files.length) throw new Error('No images selected.');
+  await ensureGifJs();
+  const delay = opts.delay || 300;
+  const width = opts.width || 400;
+
+  // Load all images onto canvases
+  const frames = await Promise.all(files.map(f => new Promise((res, rej) => {
+    const img = new Image();
+    const url = URL.createObjectURL(f);
+    img.onload = () => {
+      const ratio = img.naturalHeight / img.naturalWidth;
+      const h = Math.round(width * ratio);
+      const canvas = document.createElement('canvas');
+      canvas.width = width; canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, width, h);
+      ctx.drawImage(img, 0, 0, width, h);
+      URL.revokeObjectURL(url);
+      res({ canvas, h });
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('Could not load image: ' + f.name)); };
+    img.src = url;
+  })));
+
+  const maxH = Math.max(...frames.map(f => f.h));
+
+  return new Promise((resolve, reject) => {
+    const gif = new window.GIF({
+      workers: 2, quality: 10, width, height: maxH,
+      workerScript: 'https://cdnjs.cloudflare.com/ajax/libs/gif.js/0.2.0/gif.worker.js',
+    });
+    frames.forEach(({ canvas, h }) => {
+      // If heights differ, center-pad
+      if (h !== maxH) {
+        const padCanvas = document.createElement('canvas');
+        padCanvas.width = width; padCanvas.height = maxH;
+        const pctx = padCanvas.getContext('2d');
+        pctx.fillStyle = '#ffffff';
+        pctx.fillRect(0, 0, width, maxH);
+        pctx.drawImage(canvas, 0, Math.round((maxH - h) / 2));
+        gif.addFrame(padCanvas, { delay, copy: true });
+      } else {
+        gif.addFrame(canvas, { delay, copy: true });
+      }
+    });
+    gif.on('finished', blob => resolve(blob));
+    gif.on('error', e => reject(new Error('GIF creation failed: ' + e)));
+    gif.render();
+  });
+}
+
+// ─── Archive: ZIP create / extract ───────────────────────────
+let jsZipLoaded = false;
+async function ensureJSZip() {
+  if (jsZipLoaded) return;
+  await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js');
+  jsZipLoaded = true;
+}
+
+async function convArchive(opts) {
+  await ensureJSZip();
+  const JSZip = window.JSZip;
+  const mode = opts.archiveMode || 'create';
+  const files = opts.files || [];
+
+  if (mode === 'extract') {
+    // Extract the first ZIP file — repack as a ZIP with all contents
+    const zipFile = files.find(f => f.name.toLowerCase().endsWith('.zip'));
+    if (!zipFile) throw new Error('Please upload a .zip file to extract.');
+    const zip = await JSZip.loadAsync(await zipFile.arrayBuffer());
+    // Re-pack into a new zip (identity op — this is to demonstrate extraction; files download as zip)
+    const newZip = new JSZip();
+    const entries = Object.entries(zip.files).filter(([, v]) => !v.dir);
+    for (const [name, entry] of entries) {
+      const data = await entry.async('arraybuffer');
+      newZip.file(name, data);
+    }
+    const blob = await newZip.generateAsync({ type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 6 } });
+    return blob;
+  } else {
+    // Create ZIP from all uploaded files
+    if (!files.length) throw new Error('Please select files to add to the ZIP.');
+    const zip = new JSZip();
+    for (const f of files) {
+      zip.file(f.name, await f.arrayBuffer());
+    }
+    return await zip.generateAsync({ type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 6 } });
+  }
+}
+
+// ─── MIME MAP ─────────────────────────────────────────────────
+function convGetMime(ext) {
+  const map = {
+    mp4:'video/mp4',mov:'video/quicktime',avi:'video/x-msvideo',mkv:'video/x-matroska',
+    webm:'video/webm',flv:'video/x-flv',mp3:'audio/mpeg',wav:'audio/wav',ogg:'audio/ogg',
+    flac:'audio/flac',aac:'audio/aac',m4a:'audio/mp4',jpg:'image/jpeg',jpeg:'image/jpeg',
+    png:'image/png',webp:'image/webp',gif:'image/gif',svg:'image/svg+xml',bmp:'image/bmp',
+    heic:'image/heic',heif:'image/heif',pdf:'application/pdf',
+    docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    doc:'application/msword',epub:'application/epub+zip',txt:'text/plain',
+    json:'application/json',csv:'text/csv',html:'text/html',
+    zip:'application/zip',rar:'application/x-rar-compressed',
+    '7z':'application/x-7z-compressed',tar:'application/x-tar'
+  };
+  return map[ext] || 'application/octet-stream';
+}
+
+function showConvError(msg) {
+  const el = document.getElementById('convError');
+  el.textContent = msg;
+  el.classList.add('show');
+}
+</script>
+
+</body>
+</html>
